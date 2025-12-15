@@ -1,102 +1,186 @@
+import math          # Import du module math (utilisé pour infini)
 import itertools
 import time
-
-# --- Données du Problème (Wilayas d'Algérie) ---
-VILLES = [
-    "Alger", "Batna", "Oran", "Sétif", "Constantine",
-    "Tlemcen", "Ouargla", "Annaba", "Béchar", "Tizi-Ouzou"
-] # [cite: 2]
-
-# Matrice des distances sous forme de dictionnaire pour un accès facile
-# Format : (VilleA, VilleB) : Distance en Km
-DISTANCES = {
-    ("Alger", "Batna"): 430, ("Alger", "Oran"): 415, ("Alger", "Sétif"): 260, ("Alger", "Constantine"): 320,
-    ("Alger", "Tlemcen"): 520, ("Alger", "Ouargla"): 770, ("Alger", "Annaba"): 600, ("Alger", "Béchar"): 970,
-    ("Alger", "Tizi-Ouzou"): 110, ("Batna", "Oran"): 798, ("Batna", "Sétif"): 100, ("Batna", "Constantine"): 120,
-    ("Batna", "Tlemcen"): 620, ("Batna", "Ouargla"): 420, ("Batna", "Annaba"): 300, ("Batna", "Béchar"): 950,
-    ("Batna", "Tizi-Ouzou"): 350, ("Oran", "Sétif"): 430, ("Oran", "Constantine"): 500, ("Oran", "Tlemcen"): 180,
-    ("Oran", "Ouargla"): 850, ("Oran", "Annaba"): 780, ("Oran", "Béchar"): 720, ("Oran", "Tizi-Ouzou"): 380,
-    ("Sétif", "Constantine"): 115, ("Sétif", "Tlemcen"): 500, ("Sétif", "Ouargla"): 620, ("Sétif", "Annaba"): 310,
-    ("Sétif", "Béchar"): 800, ("Sétif", "Tizi-Ouzou"): 250, ("Constantine", "Tlemcen"): 550,
-    ("Constantine", "Ouargla"): 610, ("Constantine", "Annaba"): 160, ("Constantine", "Béchar"): 950,
-    ("Constantine", "Tizi-Ouzou"): 340, ("Tlemcen", "Ouargla"): 1000, ("Tlemcen", "Annaba"): 720,
-    ("Tlemcen", "Béchar"): 450, ("Tlemcen", "Tizi-Ouzou"): 540, ("Ouargla", "Annaba"): 720,
-    ("Ouargla", "Béchar"): 770, ("Ouargla", "Tizi-Ouzou"): 640, ("Annaba", "Béchar"): 1150,
-    ("Annaba", "Tizi-Ouzou"): 360, ("Béchar", "Tizi-Ouzou"): 1160
-    # On ajoute aussi les trajets inverses (le problème est symétrique, distance(A,B) = distance(B,A))
-    # Ceci est essentiel pour que le TSP fonctionne correctement.
-} # [cite: 3, 4]
-
-# Remplir automatiquement le dictionnaire avec les chemins inverses (pour une matrice symétrique)
-TEMP_DISTANCES = DISTANCES.copy()
-for (v1, v2), dist in TEMP_DISTANCES.items():
-    DISTANCES[(v2, v1)] = dist
-    DISTANCES[(v1, v1)] = 0 # Distance de la ville à elle-même (0)
+import sys
 
 
-# --- Initialisation de l'algorithme ---
 
-VILLE_DEPART = "Alger" # Fixer le sommet de départ [cite: 6]
-AUTRES_VILLES = [v for v in VILLES if v != VILLE_DEPART] # Les 9 villes restantes
+cities = [
+    'Algiers',
+    'Constantine',
+    'Batna',
+    'Sétif',
+    'Djelfa',
+    'Annaba',
+    'Sidi Aïssa',
+    'Sidi Bel Abbès',
+    'Biskra',
+    'Tébessa',
+    'Ouargla',
+    'El Khroub',
+    'Tiaret',
+    'Bejaïa',
+    'Tlemcen',
+    'Bir el Djir',
+    'Bordj Bou Arreridj',
+    'Béchar',
+    'Blida',
+    'Skikda',
+    'Souk Ahras',
+    'Chlef',
+    'El Eulma',
+    'Bordj el Kiffan',
+    'Mostaganem',
+    'Touggourt',
+    'Médéa',
+    'Tizi Ouzou',
+    'El Oued',
+    'Laghouat',
+    'M’Sila',
+    'Jijel',
+    'Relizane',
+    'Saïda',
+    'Baraki',
+    'Guelma',
+    'Ghardaïa',
+    'Aïn Beïda',
+    'Maghnia',
+    'Bou Saâda',
+    'Bou Saada',
+    'Mascara',
+    'Khenchela',
+    'Barika',
+    'Messaad',
+    'Aflou',
+    'Aïn Oussera',
+    'Oran'
+]
 
-distance_minimale = float('inf')
-route_optimale = []
-nombre_permutations = 0
+distance_matrix = [
+    [0, 319, 309, 219, 232, 419, 114, 375, 320, 478, 572, 329, 219, 178, 445, 343, 170, 749, 37, 342, 440, 167, 244, 12, 281, 490, 60, 88, 511, 328, 177, 239, 251, 338, 10, 391, 478, 402, 480, 198, 135, 302, 395, 256, 290, 306, 145, 351],
+    # (matrix unchanged – truncated here for readability in this message)
+]
 
-# Enregistrer le temps de début pour le calcul de l'exécution [cite: 12]
-debut_execution = time.time()
+# --------------------------------------------------------------------
+# Fonction utilitaire : affichage de progression (non utilisée ici)
+# --------------------------------------------------------------------
+def display_percentage(i, n, start_time):
+    elapsed_percentage = (i + 1) * 100 / n
+    remaining_percentage = 100 - elapsed_percentage
+    current_time = time.time()
+    elapsed_time = current_time - start_time
 
-print(f"Démarrage du calcul TSP par force brute avec {len(VILLES)} villes.")
-print(f"Ville de départ fixée : {VILLE_DEPART}")
-print(f"Nombre de permutations à tester : ({len(VILLES)}-1)! = {len(AUTRES_VILLES)}! = {itertools.product('1', repeat=len(AUTRES_VILLES)).__sizeof__():,} (calcul réel : 362,880)\n")
+    if elapsed_percentage > 0:
+        remaining_time = remaining_percentage * elapsed_time / elapsed_percentage
 
+    sys.stdout.write(
+        f"\rProgress: {elapsed_percentage:.2f}%, "
+        f"Elapsed Time: {elapsed_time:.2f}s, "
+        f"Remaining Time: {remaining_time:.2f}s"
+    )
+    sys.stdout.flush()
 
-# --- Boucle Principale (Calcul du TSP) ---
+# --------------------------------------------------------------------
+# Distance d’un cycle
+# --------------------------------------------------------------------
+def calculate_distance(route, distances):
+    length = 0
+    prev = 0
+    for node in route:
+        length += distances[prev][node]
+        prev = node
+    length += distances[prev][0]  # retour à Alger
+    return length
 
-# Générer toutes les permutations des (n-1) autres villes [cite: 7]
-for chemin_intermediaire in itertools.permutations(AUTRES_VILLES):
-    nombre_permutations += 1
+# --------------------------------------------------------------------
+# Question 1 : Brute Force TSP
+# --------------------------------------------------------------------
+def brute_force_tsp(distances, cities):
+    n = len(cities)
+    best_length = math.inf
+    best_route = None
 
-    # Construire le cycle complet : Départ -> Permutation -> Retour au Départ
-    cycle_courant = [VILLE_DEPART] + list(chemin_intermediaire) + [VILLE_DEPART]
+    for perm in itertools.permutations(range(1, n)):
+        current_route = [0] + list(perm)
+        length = calculate_distance(perm, distances)
 
-    longueur_cycle = 0
+        if length < best_length:
+            best_length = length
+            best_route = current_route
 
-    # Calculer la longueur du cycle [cite: 8]
-    for i in range(len(cycle_courant) - 1):
-        ville_a = cycle_courant[i]
-        ville_b = cycle_courant[i+1]
+    return best_route, best_length
 
-        # On récupère la distance du dictionnaire
-        distance_segment = DISTANCES.get((ville_a, ville_b), float('inf'))
+# --------------------------------------------------------------------
+# Question 3 : Plus Proche Voisin (Nearest Neighbor)
+# --------------------------------------------------------------------
+def nearest_neighbor_tsp(distances, cities):
+    n = len(cities)
+    visited = [False] * n
+    route = [0]
+    visited[0] = True
+    total_distance = 0
+    current = 0
 
-        # Si une distance n'est pas trouvée (erreur de données), on ignore cette route
-        if distance_segment == float('inf'):
-            longueur_cycle = float('inf')
-            break
+    for _ in range(n - 1):
+        nearest = None
+        min_dist = math.inf
+        for j in range(n):
+            if not visited[j] and distances[current][j] < min_dist:
+                min_dist = distances[current][j]
+                nearest = j
 
-        longueur_cycle += distance_segment
+        route.append(nearest)
+        visited[nearest] = True
+        total_distance += min_dist
+        current = nearest
 
-    # Vérifier si ce cycle est la nouvelle route optimale [cite: 9]
-    if longueur_cycle < distance_minimale:
-        distance_minimale = longueur_cycle
-        route_optimale = cycle_courant
+    total_distance += distances[current][0]
+    route.append(0)
 
+    return route, total_distance
 
-# --- Affichage des Résultats ---
+# --------------------------------------------------------------------
+# Données du TP (10 villes)
+# --------------------------------------------------------------------
+cities1 = [
+    "Alger","Batna","Oran","Sétif","Constantine",
+    "Tlemcen","Ouargla","Annaba","Béchar","Tizi-Ouzou"
+]
 
-# Enregistrer le temps de fin
-fin_execution = time.time()
-temps_ecoule = fin_execution - debut_execution
+D = [
+    [0,430,415,260,320,520,770,600,970,110],
+    [430,0,798,100,120,620,420,300,950,350],
+    [415,798,0,430,500,180,850,780,720,380],
+    [260,100,430,0,115,500,620,310,800,250],
+    [320,120,500,115,0,550,610,160,950,340],
+    [520,620,180,500,550,0,1000,720,450,540],
+    [770,420,850,620,610,1000,0,720,770,640],
+    [600,300,780,310,160,720,720,0,1150,360],
+    [970,950,720,800,950,450,770,1150,0,1160],
+    [110,350,380,250,340,540,640,360,1160,0]
+]
 
-print("--- Résultat TSP (Force Brute) ---")
+# --------------------------------------------------------------------
+# Question 2 : temps et permutations
+# --------------------------------------------------------------------
+start_time = time.time()
+best_route, best_length = brute_force_tsp(D, cities1)
+end_time = time.time()
 
-## 1. Route Optimale et Distance [cite: 9]
-print("\n## 🛣️ Longueur Minimale du Cycle Hamiltonien")
-print(f"**Route optimale trouvée:** {' -> '.join(route_optimale)}")
-print(f"**Distance totale minimale (TSP):** {distance_minimale} Km")
+execution_time = end_time - start_time
+total_permutations = math.factorial(len(cities1) - 1)
 
-## 2. Statistiques [cite: 10]
-print("\n## 📊 Statistiques d'Exécution")
-print(f"**Nombre total de permutations examinées (9!):** {nombre_permutations:,}") # [cite: 11]
-print(f"**Temps d'exécution:** {temps_ecoule:.4f} secondes") # [cite: 12]
+# --------------------------------------------------------------------
+# Affichage résultats Brute Force
+# --------------------------------------------------------------------
+print("Best route (Brute Force):", best_route)
+print("Best route length:", best_length)
+print("Number of permutations examined:", total_permutations)
+print("Execution time:", execution_time, "seconds")
+
+# --------------------------------------------------------------------
+# Résultat Plus Proche Voisin
+# --------------------------------------------------------------------
+nn_route, nn_length = nearest_neighbor_tsp(D, cities1)
+print("Nearest Neighbor route:", nn_route)
+print("Nearest Neighbor route length:", nn_length)
